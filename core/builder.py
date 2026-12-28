@@ -1,4 +1,5 @@
 from .evasion import _amsi_bypass, _etw_bypass, _unhook_ntdll
+from .anti_debug import _anti_debug
 from .ssn_resolution import _ssn_recycled, _ssn_static, _ssn_freshycalls
 from .invocation import _invocation_embedded, _invocation_indirect, _invocation_randomized, _invocation_egg, _invocation_callstack
 
@@ -7,6 +8,7 @@ EVASION_MAP = {
     "amsi-bypass": _amsi_bypass,
     "etw-bypass": _etw_bypass,
     "unhook-ntdll": _unhook_ntdll,
+    "anti-debug": _anti_debug,
 }
 
 SSN_MAP = {
@@ -149,6 +151,8 @@ static void* _resolve_export(void* module, unsigned long hash_target) {
                         self._hash("NtUnmapViewOfSection"),
                         self._hash("NtClose")
                     ))
+                elif tech.name == "anti-debug":
+                    code.append(tech.gen_code())
                 else:
                     code.append(tech.gen_code())
 

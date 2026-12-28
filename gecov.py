@@ -23,7 +23,7 @@ def banner():
 
 SSN_METHODS = ["static", "freshycalls", "hells-gate", "halos-gate", "tartarus", "from-disk", "recycled", "hw-breakpoint"]
 INVOCATION_METHODS = ["embedded", "indirect", "randomized", "egg", "callstack"]
-EVASION_TECHNIQUES = ["amsi-bypass", "etw-bypass", "unhook-ntdll", "anti-debug", "sleep-encrypt", "stack-spoof", "string-encrypt", "module-stomp"]
+EVASION_TECHNIQUES = ["amsi-bypass", "etw-bypass", "unhook-ntdll", "anti-debug", "sleep-encrypt", "stack-spoof", "string-encrypt", "module-stomp", "hide-threads"]
 ENCRYPTION_METHODS = ["aes", "xor", "rc4"]
 
 def choices_for(opt):
