@@ -112,9 +112,9 @@ def validate_evasion_techniques(techniques):
 
 def generate_loader(args):
     try:
-        from core.evasion_builder import EvasionBuilder
+        from core.builder import Builder
     except ImportError:
-        print("[ERROR] Failed to import EvasionBuilder")
+        print("[ERROR] Failed to import Builder")
         return False
 
     if not os.path.exists(args.shellcode):
@@ -132,13 +132,16 @@ def generate_loader(args):
     print(f"[INFO] Evasion: {', '.join(evasion_list) if evasion_list else 'none'}")
     print(f"[INFO] Output Directory: {args.out_dir}")
 
-    builder = EvasionBuilder(prefix="GC", hash_algo="djb2")
+    builder = Builder()
+
+    builder.set_ssn(args.ssn)
+    builder.set_invocation(args.invocation)
 
     for tech in evasion_list:
-        builder.add_technique(tech)
+        builder.add_evasion(tech)
 
-    header_code = builder.generate_full_header()
-    source_code = builder.generate_full_c_source()
+    header_code = builder.gen_header()
+    source_code = builder.gen_source()
 
     header_file = os.path.join(args.out_dir, f"{args.output}.h")
     source_file = os.path.join(args.out_dir, f"{args.output}.c")
