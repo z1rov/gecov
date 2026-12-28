@@ -1,12 +1,12 @@
-from .evasion import _amsi_bypass, _etw_bypass, _unhook_ntdll
-from .anti_debug import _anti_debug
-from .sleep_encrypt import _sleep_encrypt
-from .stack_spoof import _stack_spoof
-from .string_encrypt import _string_encrypt
-from .module_stomp import _module_stomp
-from .hide_threads import _hide_threads
-from .ssn_resolution import _ssn_recycled, _ssn_static, _ssn_freshycalls
-from .invocation import _invocation_embedded, _invocation_indirect, _invocation_randomized, _invocation_egg, _invocation_callstack
+from .evasions.evasion import _amsi_bypass, _etw_bypass, _unhook_ntdll
+from .evasions.anti_debug import _anti_debug
+from .evasions.sleep_encrypt import _sleep_encrypt
+from .evasions.stack_spoof import _stack_spoof
+from .evasions.string_encrypt import _string_encrypt
+from .evasions.module_stomp import _module_stomp
+from .evasions.hide_threads import _hide_threads
+from .ssn_resolution.ssn_resolution import _ssn_recycled, _ssn_static, _ssn_freshycalls
+from .invocation.invocation import _invocation_embedded, _invocation_indirect, _invocation_randomized, _invocation_egg, _invocation_callstack
 
 
 EVASION_MAP = {
