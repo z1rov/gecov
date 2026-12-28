@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 import argparse
 import sys
+import os
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 BANNER = r"""
-                                 
+
 _______ ____________________   __
 __  __ `/  _ \  ___/  __ \_ | / /
-_  /_/ //  __/ /__ / /_/ /_ |/ / 
-_\__, / \___/\___/ \____/_____/  
+_  /_/ //  __/ /__ / /_/ /_ |/ /
+_\__, / \___/\___/ \____/_____/
 /____/
 """
 
@@ -20,35 +21,28 @@ def banner():
     print(f"{' ' * (width - len(f'v{VERSION}'))}v{VERSION}")
     print()
 
-TECHNIQUES_MAP = {
-    "amsi-bypass": {"sw4": "--amsi-bypass", "desc": "AMSI Bypass (patch AmsiScanBuffer)"},
-    "etw-bypass": {"sw4": "--etw-bypass", "desc": "ETW Patch (patch EtwEventWrite)"},
-    "unhook-ntdll": {"sw4": "--unhook-ntdll", "desc": "ntdll Unhooking (remap .text from KnownDlls)"},
-    "anti-debug": {"sw4": "--anti-debug", "desc": "Anti-Debug (6 checks)"},
-    "resolve-ssn": {"sw4": "--resolve recycled", "desc": "SSN Resolution RecycledGate"},
-    "indirect-syscalls": {"sw4": "--method randomized", "desc": "Randomized indirect syscall invocation"},
-    "encrypt-ssn": {"sw4": "--encrypt-ssn", "desc": "XOR encrypted SSN at rest"},
-    "obfuscate": {"sw4": "--obfuscate", "desc": "Stub reorder + junk instructions"},
-}
-
-def techniques():
-    return sorted(TECHNIQUES_MAP.keys())
+SSN_METHODS = ["static", "freshycalls", "hells-gate", "halos-gate", "tartarus", "from-disk", "recycled", "hw-breakpoint"]
+INVOCATION_METHODS = ["embedded", "indirect", "randomized", "egg", "callstack"]
+EVASION_TECHNIQUES = ["amsi-bypass", "etw-bypass", "unhook-ntdll", "anti-debug", "sleep-encrypt", "stack-spoof", "string-encrypt", "module-stomp"]
+ENCRYPTION_METHODS = ["aes", "xor", "rc4"]
 
 def choices_for(opt):
     return {
-        "--technique": techniques(),
-        "--encrypt": ["aes", "xor", "rc4"],
+        "--ssn": SSN_METHODS,
+        "--invocation": INVOCATION_METHODS,
+        "--evasion": EVASION_TECHNIQUES,
+        "--encrypt": ENCRYPTION_METHODS,
     }.get(opt)
 
 def option_help(opt):
     return {
-        "--technique": "Evasion technique, comma-separated",
-        "--encrypt": "Encryption method",
+        "--ssn": "SSN Resolution method",
+        "--invocation": "Invocation method for syscalls",
+        "--evasion": "Evasion techniques comma-separated",
         "--shellcode": "Path to raw shellcode .bin file",
+        "--encrypt": "Encryption method",
         "--output": "Output base name without extension",
         "--delay": "Sleep seconds before execution",
-        "--amsi": "Enable AMSI bypass",
-        "--etw": "Enable ETW bypass",
         "--sandbox-check": "Abort if sandbox detected",
         "--compile": "Compile generated .cs to .exe",
     }.get(opt)
@@ -60,10 +54,7 @@ def show_option_help(opt):
     if vals:
         print("[INFO] values:")
         for v in vals:
-            if opt == "--technique" and v in TECHNIQUES_MAP:
-                print(f"       {v:20} ({TECHNIQUES_MAP[v]['desc']})")
-            else:
-                print(f"       {v}")
+            print(f"       {v}")
     print()
 
 def build_parser():
@@ -76,20 +67,22 @@ def build_parser():
     p.add_argument("-h", "--help", action="help", help="Show help")
     p.add_argument("-V", "--version", action="version",
                    version=f"gecov {VERSION}", help="Show version")
-    p.add_argument("--technique", dest="technique", required=True,
-                   help="Evasion technique, comma-separated")
+
+    p.add_argument("--ssn", dest="ssn", default="recycled",
+                   choices=SSN_METHODS, help="SSN Resolution method")
+    p.add_argument("--invocation", dest="invocation", default="randomized",
+                   choices=INVOCATION_METHODS, help="Invocation method")
+    p.add_argument("--evasion", dest="evasion", default="",
+                   help="Evasion techniques comma-separated")
+
     p.add_argument("--shellcode", dest="shellcode", required=True,
                    help="Path to raw shellcode .bin file")
     p.add_argument("--encrypt", dest="encrypt", default="aes",
-                   choices=choices_for("--encrypt"), help="Encryption method")
+                   choices=ENCRYPTION_METHODS, help="Encryption method")
     p.add_argument("--output", dest="output", required=True,
                    help="Output base name without extension")
     p.add_argument("--delay", dest="delay", type=int, default=0,
                    help="Sleep seconds before execution")
-    p.add_argument("--amsi", dest="amsi", action="store_true",
-                   help="Enable AMSI bypass")
-    p.add_argument("--etw", dest="etw", action="store_true",
-                   help="Enable ETW bypass")
     p.add_argument("--sandbox-check", dest="sandbox_check", action="store_true",
                    help="Abort if sandbox detected")
     p.add_argument("--compile", dest="compile", action="store_true",
@@ -98,10 +91,61 @@ def build_parser():
 
 def show_examples():
     print("examples:")
-    print("  gecov --technique amsi-bypass --shellcode payload.bin --output loader")
-    print("  gecov --technique amsi-bypass,etw-bypass,unhook-ntdll --shellcode payload.bin --output loader --delay 5")
-    print("  gecov --technique indirect-syscalls,encrypt-ssn,obfuscate --shellcode payload.bin --output loader --amsi --etw --compile")
+    print("  gecov --ssn recycled --invocation randomized --evasion amsi-bypass --shellcode payload.bin --output loader")
+    print("  gecov --ssn recycled --invocation indirect --evasion amsi-bypass,etw-bypass --shellcode payload.bin --output loader --delay 5")
+    print("  gecov --ssn recycled --invocation randomized --evasion amsi-bypass,etw-bypass,unhook-ntdll --shellcode payload.bin --output loader --compile")
     print()
+
+def parse_evasion_list(evasion_str):
+    if not evasion_str:
+        return []
+    return [t.strip() for t in evasion_str.split(",") if t.strip()]
+
+def validate_evasion_techniques(techniques):
+    invalid = [t for t in techniques if t not in EVASION_TECHNIQUES]
+    if invalid:
+        print(f"[!] Unknown evasion techniques: {', '.join(invalid)}")
+        sys.exit(1)
+
+def generate_loader(args):
+    try:
+        from core.evasion_builder import EvasionBuilder
+    except ImportError:
+        print("[!] Failed to import EvasionBuilder")
+        return False
+
+    if not os.path.exists(args.shellcode):
+        print(f"[!] Shellcode file not found: {args.shellcode}")
+        return False
+
+    evasion_list = parse_evasion_list(args.evasion)
+    validate_evasion_techniques(evasion_list)
+
+    print(f"[*] SSN Method: {args.ssn}")
+    print(f"[*] Invocation: {args.invocation}")
+    print(f"[*] Evasion: {', '.join(evasion_list) if evasion_list else 'none'}")
+    print(f"[*] Output: {args.output}")
+
+    builder = EvasionBuilder(prefix="GC", hash_algo="djb2")
+
+    for tech in evasion_list:
+        builder.add_technique(tech)
+
+    header_code = builder.generate_full_header()
+    source_code = builder.generate_full_c_source()
+
+    header_file = f"{args.output}.h"
+    source_file = f"{args.output}.c"
+
+    with open(header_file, "w") as f:
+        f.write(header_code)
+    print(f"[+] Generated {header_file}")
+
+    with open(source_file, "w") as f:
+        f.write(source_code)
+    print(f"[+] Generated {source_file}")
+
+    return True
 
 def main():
     banner()
@@ -120,7 +164,11 @@ def main():
         sys.exit(0)
 
     args = parser.parse_args()
-    print("[INFO] not implemented yet")
+
+    if not generate_loader(args):
+        sys.exit(1)
+
+    print("[+] Loader generated successfully")
 
 if __name__ == "__main__":
     main()
