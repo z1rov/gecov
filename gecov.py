@@ -141,7 +141,7 @@ def generate_loader(args):
         builder.add_evasion(tech)
 
     header_code = builder.gen_header()
-    source_code = builder.gen_source()
+    source_code = builder.gen_source(args.output)
 
     header_file = os.path.join(args.out_dir, f"{args.output}.h")
     source_file = os.path.join(args.out_dir, f"{args.output}.c")

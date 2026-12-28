@@ -135,8 +135,11 @@ static void* _resolve_export(void* module, unsigned long hash_target) {
 
         return "\n".join(decls)
 
-    def gen_source(self):
-        code = ["#include <windows.h>", "#include <stdlib.h>", "#include <string.h>", "#include <intrin.h>", ""]
+    def gen_source(self, header_name=None):
+        if header_name:
+            code = [f'#include "{header_name}.h"', "#include <windows.h>", "#include <stdlib.h>", "#include <string.h>", "#include <intrin.h>", ""]
+        else:
+            code = ["#include <windows.h>", "#include <stdlib.h>", "#include <string.h>", "#include <intrin.h>", ""]
 
         code.append(self._gen_helpers())
 
