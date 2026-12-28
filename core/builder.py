@@ -108,14 +108,24 @@ static void* _resolve_export(void* module, unsigned long hash_target) {
     unsigned char* funcs_ptr = base + *(unsigned int*)(exp_dir + 0x1C);
     unsigned short* ords_ptr = (unsigned short*)(base + *(unsigned int*)(exp_dir + 0x24));
 
+    printf("[DEBUG] _resolve_export: Looking for hash 0x%08X, found %u exports\\n", hash_target, num_names);
+
     for (unsigned int i = 0; i < num_names; i++) {
         unsigned char* name_addr = base + *(unsigned int*)(names_ptr + (i * 4));
-        if (_hash_string((const char*)name_addr) == hash_target) {
+        unsigned long h = _hash_string((const char*)name_addr);
+
+        if (i < 10) {
+            printf("[DEBUG] Export %u: %s (hash 0x%08X)\\n", i, (const char*)name_addr, h);
+        }
+
+        if (h == hash_target) {
+            printf("[DEBUG] Match found: %s\\n", (const char*)name_addr);
             unsigned short ord = ords_ptr[i];
             return (void*)(base + *(unsigned int*)(funcs_ptr + (ord * 4)));
         }
     }
 
+    printf("[DEBUG] No match found for hash 0x%08X\\n", hash_target);
     return 0;
 }
 """)
