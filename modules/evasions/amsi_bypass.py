@@ -1,7 +1,7 @@
 class _amsi_bypass:
     def __init__(self):
         self.name = "amsi-bypass"
-        self.desc = "AMSI Bypass with direct memory patch"
+        self.desc = "AMSI Bypass with direct AmsiScanBuffer patch"
 
     def gen_header(self):
         return "int _patch_amsi(void);\nvoid _cleanup_amsi(void);"
