@@ -20,30 +20,37 @@ def banner():
     print(f"{' ' * (width - len(f'v{VERSION}'))}v{VERSION}")
     print()
 
+TECHNIQUES_MAP = {
+    "amsi-bypass": {"sw4": "--amsi-bypass", "desc": "AMSI Bypass (patch AmsiScanBuffer)"},
+    "etw-bypass": {"sw4": "--etw-bypass", "desc": "ETW Patch (patch EtwEventWrite)"},
+    "unhook-ntdll": {"sw4": "--unhook-ntdll", "desc": "ntdll Unhooking (remap .text from KnownDlls)"},
+    "anti-debug": {"sw4": "--anti-debug", "desc": "Anti-Debug (6 checks)"},
+    "resolve-ssn": {"sw4": "--resolve recycled", "desc": "SSN Resolution RecycledGate"},
+    "indirect-syscalls": {"sw4": "--method randomized", "desc": "Randomized indirect syscall invocation"},
+    "encrypt-ssn": {"sw4": "--encrypt-ssn", "desc": "XOR encrypted SSN at rest"},
+    "obfuscate": {"sw4": "--obfuscate", "desc": "Stub reorder + junk instructions"},
+}
+
 def techniques():
-    try:
-        from evasions import EVASIONS
-        return sorted(EVASIONS.keys())
-    except Exception:
-        return ["reflection", "hash_api", "peb_spoof", "ekko_sleep"]
+    return sorted(TECHNIQUES_MAP.keys())
 
 def choices_for(opt):
     return {
-        "-t": techniques(),
-        "-c": ["aes", "xor", "rc4"],
+        "--technique": techniques(),
+        "--encrypt": ["aes", "xor", "rc4"],
     }.get(opt)
 
 def option_help(opt):
     return {
-        "-t": "Technique to apply, comma-separated",
-        "-c": "Encryption method",
-        "-s": "Path to the raw shellcode .bin file",
-        "-o": "Output base name without extension",
-        "-d": "Sleep seconds before execution",
-        "-a": "Patch AMSI before executing",
-        "-e": "Patch ETW before executing",
-        "-k": "Abort if a sandbox is detected",
-        "-x": "Compile the generated .cs to .exe",
+        "--technique": "Evasion technique, comma-separated",
+        "--encrypt": "Encryption method",
+        "--shellcode": "Path to raw shellcode .bin file",
+        "--output": "Output base name without extension",
+        "--delay": "Sleep seconds before execution",
+        "--amsi": "Enable AMSI bypass",
+        "--etw": "Enable ETW bypass",
+        "--sandbox-check": "Abort if sandbox detected",
+        "--compile": "Compile generated .cs to .exe",
     }.get(opt)
 
 def show_option_help(opt):
@@ -53,7 +60,10 @@ def show_option_help(opt):
     if vals:
         print("[INFO] values:")
         for v in vals:
-            print(f"       {v}")
+            if opt == "--technique" and v in TECHNIQUES_MAP:
+                print(f"       {v:20} ({TECHNIQUES_MAP[v]['desc']})")
+            else:
+                print(f"       {v}")
     print()
 
 def build_parser():
@@ -66,24 +76,31 @@ def build_parser():
     p.add_argument("-h", "--help", action="help", help="Show help")
     p.add_argument("-V", "--version", action="version",
                    version=f"gecov {VERSION}", help="Show version")
-    p.add_argument("-t", dest="technique", required=True,
-                   help="Technique to apply")
-    p.add_argument("-s", dest="shellcode", required=True, help="Shellcode .bin path")
-    p.add_argument("-c", dest="encrypt", default="aes",
-                   choices=choices_for("-c"), help="Encryption method")
-    p.add_argument("-o", dest="output", required=True, help="Output base name")
-    p.add_argument("-d", dest="delay", type=int, default=0, help="Sleep seconds")
-    p.add_argument("-a", dest="amsi", action="store_true", help="Patch AMSI")
-    p.add_argument("-e", dest="etw", action="store_true", help="Patch ETW")
-    p.add_argument("-k", dest="sandbox_check", action="store_true", help="Sandbox check")
-    p.add_argument("-x", dest="compile", action="store_true", help="Compile to .exe")
+    p.add_argument("--technique", dest="technique", required=True,
+                   help="Evasion technique, comma-separated")
+    p.add_argument("--shellcode", dest="shellcode", required=True,
+                   help="Path to raw shellcode .bin file")
+    p.add_argument("--encrypt", dest="encrypt", default="aes",
+                   choices=choices_for("--encrypt"), help="Encryption method")
+    p.add_argument("--output", dest="output", required=True,
+                   help="Output base name without extension")
+    p.add_argument("--delay", dest="delay", type=int, default=0,
+                   help="Sleep seconds before execution")
+    p.add_argument("--amsi", dest="amsi", action="store_true",
+                   help="Enable AMSI bypass")
+    p.add_argument("--etw", dest="etw", action="store_true",
+                   help="Enable ETW bypass")
+    p.add_argument("--sandbox-check", dest="sandbox_check", action="store_true",
+                   help="Abort if sandbox detected")
+    p.add_argument("--compile", dest="compile", action="store_true",
+                   help="Compile generated .cs to .exe")
     return p
 
 def show_examples():
     print("examples:")
-    print("  gecov -t reflection -s payload.bin -c aes -o dropper")
-    print("  gecov -t reflection,hash_api,ekko_sleep -s payload.bin -o dropper -d 5")
-    print("  gecov -t peb_spoof -s payload.bin -c xor -o dropper -a -e -k -x")
+    print("  gecov --technique amsi-bypass --shellcode payload.bin --output loader")
+    print("  gecov --technique amsi-bypass,etw-bypass,unhook-ntdll --shellcode payload.bin --output loader --delay 5")
+    print("  gecov --technique indirect-syscalls,encrypt-ssn,obfuscate --shellcode payload.bin --output loader --amsi --etw --compile")
     print()
 
 def main():
