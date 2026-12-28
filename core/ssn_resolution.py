@@ -51,11 +51,11 @@ int _resolve_ssn(void* ntdll, const char* func_name, unsigned short* ssn) {
         unsigned char opcode_2 = func_addr[1];
 
         if (opcode_1 == 0x4C && opcode_2 == 0x8B) {
-            unsigned char ssn_byte = func_addr[4];
-            unsigned char check_byte = func_addr[5];
+            unsigned short ssn_val = *(unsigned short*)(func_addr + 4);
+            unsigned char check_byte = func_addr[6];
 
-            if (check_byte == 0xC3 || (check_byte == 0x90 && func_addr[6] == 0xC3)) {
-                *ssn = (unsigned short)ssn_byte;
+            if (check_byte == 0xC3 || (check_byte == 0x90 && func_addr[7] == 0xC3)) {
+                *ssn = ssn_val;
                 return 1;
             }
         }
