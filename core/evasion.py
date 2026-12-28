@@ -30,7 +30,7 @@ static long _veh_handler(struct _EXCEPTION_POINTERS* exc_info) {
     return EXCEPTION_CONTINUE_EXECUTION;
 }
 
-typedef long (NTAPI *fn_veh)(long, void*);
+typedef void* (NTAPI *fn_veh)(long, void*);
 
 static int _set_dr0(void* addr) {
     CONTEXT ctx = {0};
