@@ -67,6 +67,17 @@ class Builder:
         code = []
 
         code.append("""
+static void* _get_ntdll_base(void) {
+    #if defined(_WIN64)
+    void* peb = (void*)__readgsqword(0x60);
+    #else
+    void* peb = (void*)__readfsdword(0x30);
+    #endif
+
+    if (!peb) return 0;
+    return *(void**)((unsigned char*)peb + 0x10);
+}
+
 static unsigned long _hash_string(const char* str) {
     unsigned long h = 5381;
     int c;
@@ -137,9 +148,9 @@ static void* _resolve_export(void* module, unsigned long hash_target) {
 
     def gen_source(self, header_name=None):
         if header_name:
-            code = [f'#include "{header_name}.h"', "#include <windows.h>", "#include <stdlib.h>", "#include <string.h>", "#include <intrin.h>", ""]
+            code = [f'#include "{header_name}.h"', "#include <windows.h>", "#include <stdlib.h>", "#include <string.h>", "#include <stdio.h>", "#include <intrin.h>", ""]
         else:
-            code = ["#include <windows.h>", "#include <stdlib.h>", "#include <string.h>", "#include <intrin.h>", ""]
+            code = ["#include <windows.h>", "#include <stdlib.h>", "#include <string.h>", "#include <stdio.h>", "#include <intrin.h>", ""]
 
         code.append(self._gen_helpers())
 
