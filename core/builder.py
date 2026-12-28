@@ -3,6 +3,7 @@ from .anti_debug import _anti_debug
 from .sleep_encrypt import _sleep_encrypt
 from .stack_spoof import _stack_spoof
 from .string_encrypt import _string_encrypt
+from .module_stomp import _module_stomp
 from .ssn_resolution import _ssn_recycled, _ssn_static, _ssn_freshycalls
 from .invocation import _invocation_embedded, _invocation_indirect, _invocation_randomized, _invocation_egg, _invocation_callstack
 
@@ -15,6 +16,7 @@ EVASION_MAP = {
     "sleep-encrypt": _sleep_encrypt,
     "stack-spoof": _stack_spoof,
     "string-encrypt": _string_encrypt,
+    "module-stomp": _module_stomp,
 }
 
 SSN_MAP = {
@@ -164,6 +166,8 @@ static void* _resolve_export(void* module, unsigned long hash_target) {
                 elif tech.name == "stack-spoof":
                     code.append(tech.gen_code())
                 elif tech.name == "string-encrypt":
+                    code.append(tech.gen_code())
+                elif tech.name == "module-stomp":
                     code.append(tech.gen_code())
                 else:
                     code.append(tech.gen_code())
