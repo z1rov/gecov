@@ -112,7 +112,7 @@ def validate_evasion_techniques(techniques):
 
 def generate_loader(args):
     try:
-        from core.builder import Builder
+        from modules.builder import Builder
     except ImportError:
         print("[ERROR] Failed to import Builder")
         return False
