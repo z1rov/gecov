@@ -1,4 +1,6 @@
-from .evasions.evasion import _amsi_bypass, _etw_bypass, _unhook_ntdll
+from .evasions.amsi_bypass import _amsi_bypass
+from .evasions.etw_bypass import _etw_bypass
+from .evasions.unhook_ntdll import _unhook_ntdll
 from .evasions.anti_debug import _anti_debug
 from .evasions.sleep_encrypt import _sleep_encrypt
 from .evasions.stack_spoof import _stack_spoof
