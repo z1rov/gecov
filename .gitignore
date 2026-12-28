@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.exe
+*.dll
+*.cs
+!templates/*.cs.j2
+output/
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+.env
