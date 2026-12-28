@@ -42,6 +42,7 @@ def option_help(opt):
         "--shellcode": "Path to raw shellcode .bin file",
         "--encrypt": "Encryption method",
         "--output": "Output base name without extension",
+        "--out-dir": "Output directory for generated files",
         "--delay": "Sleep seconds before execution",
         "--sandbox-check": "Abort if sandbox detected",
         "--compile": "Compile generated .cs to .exe",
@@ -81,6 +82,8 @@ def build_parser():
                    choices=ENCRYPTION_METHODS, help="Encryption method")
     p.add_argument("--output", dest="output", required=True,
                    help="Output base name without extension")
+    p.add_argument("--out-dir", dest="out_dir", default="out",
+                   help="Output directory for generated files")
     p.add_argument("--delay", dest="delay", type=int, default=0,
                    help="Sleep seconds before execution")
     p.add_argument("--sandbox-check", dest="sandbox_check", action="store_true",
@@ -104,27 +107,30 @@ def parse_evasion_list(evasion_str):
 def validate_evasion_techniques(techniques):
     invalid = [t for t in techniques if t not in EVASION_TECHNIQUES]
     if invalid:
-        print(f"[!] Unknown evasion techniques: {', '.join(invalid)}")
+        print(f"[ERROR] Unknown evasion techniques: {', '.join(invalid)}")
         sys.exit(1)
 
 def generate_loader(args):
     try:
         from core.evasion_builder import EvasionBuilder
     except ImportError:
-        print("[!] Failed to import EvasionBuilder")
+        print("[ERROR] Failed to import EvasionBuilder")
         return False
 
     if not os.path.exists(args.shellcode):
-        print(f"[!] Shellcode file not found: {args.shellcode}")
+        print(f"[ERROR] Shellcode file not found: {args.shellcode}")
         return False
 
     evasion_list = parse_evasion_list(args.evasion)
     validate_evasion_techniques(evasion_list)
 
-    print(f"[*] SSN Method: {args.ssn}")
-    print(f"[*] Invocation: {args.invocation}")
-    print(f"[*] Evasion: {', '.join(evasion_list) if evasion_list else 'none'}")
-    print(f"[*] Output: {args.output}")
+    if not os.path.exists(args.out_dir):
+        os.makedirs(args.out_dir)
+
+    print(f"[INFO] SSN Method: {args.ssn}")
+    print(f"[INFO] Invocation: {args.invocation}")
+    print(f"[INFO] Evasion: {', '.join(evasion_list) if evasion_list else 'none'}")
+    print(f"[INFO] Output Directory: {args.out_dir}")
 
     builder = EvasionBuilder(prefix="GC", hash_algo="djb2")
 
@@ -134,16 +140,16 @@ def generate_loader(args):
     header_code = builder.generate_full_header()
     source_code = builder.generate_full_c_source()
 
-    header_file = f"{args.output}.h"
-    source_file = f"{args.output}.c"
+    header_file = os.path.join(args.out_dir, f"{args.output}.h")
+    source_file = os.path.join(args.out_dir, f"{args.output}.c")
 
     with open(header_file, "w") as f:
         f.write(header_code)
-    print(f"[+] Generated {header_file}")
+    print(f"[INFO] Generated {header_file}")
 
     with open(source_file, "w") as f:
         f.write(source_code)
-    print(f"[+] Generated {source_file}")
+    print(f"[INFO] Generated {source_file}")
 
     return True
 
@@ -168,7 +174,7 @@ def main():
     if not generate_loader(args):
         sys.exit(1)
 
-    print("[+] Loader generated successfully")
+    print("[INFO] Loader generated successfully")
 
 if __name__ == "__main__":
     main()

