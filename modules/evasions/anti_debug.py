@@ -1,7 +1,7 @@
 class _anti_debug:
     def __init__(self):
         self.name = "anti-debug"
-        self.desc = "Anti-Debug checks multiple debugger indicators"
+        self.desc = "Anti-Debug: detects debuggers and blocks shellcode execution"
 
     def gen_header(self):
         return "int _check_debug(void);"
