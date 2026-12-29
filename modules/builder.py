@@ -197,6 +197,13 @@ static void* _resolve_export(void* module, unsigned long hash_target) {
 
         return "\n".join(code)
 
+    def gen_asm(self):
+        asm_code = []
+        for tech in self.evasions.values():
+            if hasattr(tech, 'gen_asm') and tech.name == "stack-spoof":
+                asm_code.append(tech.gen_asm())
+        return "\n".join(asm_code) if asm_code else ""
+
     def _gen_main(self):
         code = """
 int main(int argc, char* argv[]) {

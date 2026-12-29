@@ -142,9 +142,11 @@ def generate_loader(args):
 
     header_code = builder.gen_header()
     source_code = builder.gen_source(args.output)
+    asm_code = builder.gen_asm()
 
     header_file = os.path.join(args.out_dir, f"{args.output}.h")
     source_file = os.path.join(args.out_dir, f"{args.output}.c")
+    asm_file = os.path.join(args.out_dir, f"{args.output}.asm")
 
     with open(header_file, "w") as f:
         f.write(header_code)
@@ -153,6 +155,11 @@ def generate_loader(args):
     with open(source_file, "w") as f:
         f.write(source_code)
     print(f"[INFO] Generated {source_file}")
+
+    if asm_code:
+        with open(asm_file, "w") as f:
+            f.write(asm_code)
+        print(f"[INFO] Generated {asm_file}")
 
     return True
 
